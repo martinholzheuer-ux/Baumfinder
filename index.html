@@ -12,7 +12,7 @@
   --bg:#f3f5f1; --surface:#ffffff; --line:#d6ddd2; --fg:#17211a; --muted:#5b6b5f;
   --accent:#1f6b3f; --accent-fg:#ffffff; --bar:#1f3d2b; --bar-fg:#eef5ef;
   --far:#5b6b5f; --mid:#b26a00; --near:#1f8a4c; --here:#0b7a3b;
-  --tree:#1f8a4c; --done:#8e9a91; --target:#e0471f; --me:#1a62d6;
+  --st-offen:#d93025; --st-erfasst:#1e9e4a; --st-gefaellt:#f2c200; --ring:#111; --me:#1a62d6;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --shadow:0 4px 18px rgba(0,0,0,.18);
@@ -81,18 +81,18 @@ header.bar h1{font-size:16px;margin:0;font-weight:700;flex:1;min-width:0}
 .pulse{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.5}}
 
 /* list sheet */
-.sheet{position:absolute;left:0;right:0;bottom:0;top:30%;z-index:1100;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:var(--shadow);
+.sheet{position:absolute;left:0;right:0;bottom:0;top:12%;z-index:1100;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:var(--shadow);
   display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet-h{display:flex;gap:8px;align-items:center;padding:12px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
 .sheet-h input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}
 .sheet-h button{border:1px solid var(--line);background:var(--surface);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600}
-ul.list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+ul.list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:120px;-webkit-overflow-scrolling:touch}
 ul.list li button{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;
   padding:11px max(14px,env(safe-area-inset-right,0px)) 11px max(14px,env(safe-area-inset-left,0px))}
 ul.list .id{font:600 15px var(--mono);overflow-wrap:anywhere;min-width:0}
 ul.list .d{font:700 15px var(--sans);font-variant-numeric:tabular-nums;text-align:right}
 ul.list .s{font-size:12px;color:var(--muted);grid-column:1/-1}
-ul.list li.done .id{text-decoration:line-through;color:var(--done)}
+ul.list .id{display:flex;align-items:center;gap:7px}
 ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .empty{padding:16px;color:var(--muted)}
 .sheet-f{padding:8px 12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line)}
@@ -106,7 +106,33 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
 .me-ic svg{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 .tlabel{background:rgba(255,255,255,.88);border:0;box-shadow:none;padding:0 3px;font:600 10px var(--mono);color:#17211a;border-radius:3px}
 .tlabel::before{display:none}
-.tlabel.tgt{background:var(--target);color:#fff;font-size:12px;padding:2px 5px}
+.tlabel.tgt{background:var(--ring);color:#fff;font-size:12px;padding:2px 5px}
+/* top controls over the map */
+.topctl{position:absolute;top:calc(54px + env(safe-area-inset-top,0px));left:56px;right:max(72px,calc(env(safe-area-inset-right,0px) + 72px));z-index:900;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
+.seg{display:flex;background:var(--surface);border-radius:10px;box-shadow:var(--shadow);padding:3px;gap:2px;pointer-events:auto;max-width:100%}
+.seg button{border:0;background:transparent;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.filters{display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto}
+.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 7px;font-size:11px;font-weight:700;box-shadow:var(--shadow);font-variant-numeric:tabular-nums}
+.fchip[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.sw{width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);flex:none}
+.sw.offen{background:var(--st-offen)}.sw.erfasst{background:var(--st-erfasst)}.sw.gefaellt{background:var(--st-gefaellt)}
+/* status buttons in the card */
+.stat{grid-column:1/-1;display:flex;gap:6px;margin-top:8px}
+.stat button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--line);background:var(--surface);border-radius:10px;min-height:42px;font-weight:700;font-size:14px}
+.stat button[aria-pressed="true"][data-s="offen"]{border-color:var(--st-offen);background:color-mix(in srgb,var(--st-offen) 16%,var(--surface))}
+.stat button[aria-pressed="true"][data-s="erfasst"]{border-color:var(--st-erfasst);background:color-mix(in srgb,var(--st-erfasst) 18%,var(--surface))}
+.stat button[aria-pressed="true"][data-s="gefaellt"]{border-color:#b58f00;background:color-mix(in srgb,var(--st-gefaellt) 30%,var(--surface))}
+.stat button:disabled{opacity:.45}
+/* parcel lines: black WMS lines tinted yellow so they read on the aerial photo */
+.parcel-tint{filter:invert(1) sepia(1) saturate(8) hue-rotate(5deg) brightness(1.1)}
+/* arbonet panel */
+.abg{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.abg h2{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.abg textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font:13px var(--mono);color:var(--fg);resize:vertical}
+.abg .row{display:flex;gap:6px;flex-wrap:wrap}
+.abg .row .btn{flex:1 1 auto}
+.abg .res{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -120,6 +146,19 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
 </div></header>
 
 <div id="map"></div>
+</div>
+
+<div class="topctl">
+  <div class="seg" id="layerSeg" role="group" aria-label="Kartenart">
+    <button data-l="osm" aria-pressed="true">Karte</button>
+    <button data-l="luft" aria-pressed="false">Luftbild</button>
+    <button data-l="hybrid" aria-pressed="false">Hybrid</button>
+  </div>
+  <div class="filters" id="filters" role="group" aria-label="Anzeigen">
+    <button class="fchip" data-s="offen" aria-pressed="true"><span class="sw offen"></span>Offen <span data-c></span></button>
+    <button class="fchip" data-s="erfasst" aria-pressed="true"><span class="sw erfasst"></span>Erfasst <span data-c></span></button>
+    <button class="fchip" data-s="gefaellt" aria-pressed="true"><span class="sw gefaellt"></span>Gefällt <span data-c></span></button>
+  </div>
 </div>
 
 <div class="fab" id="fab" style="top:calc(80px + env(safe-area-inset-top,0px))">
@@ -142,14 +181,18 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
       <g id="arrowG" style="transition:transform .3s ease-out"><path d="M0,-44 L22,14 L0,2 L-22,14 Z" fill="var(--state)"/></g>
     </svg>
   </div>
-  <div class="lbl"><span id="modeLbl">Nächster offener Baum</span><span id="doneChip" class="chip" hidden>erledigt</span></div>
+  <div class="lbl"><span id="modeLbl">Nächster offener Baum</span></div>
   <div class="dist" id="dist">GPS starten</div>
   <div class="tid" id="tid">–</div>
   <div class="trend"><span class="pill" id="trend" hidden></span><span class="meta" id="meta"></span></div>
   <div class="actions">
     <button class="btn primary" id="startBtn">GPS starten</button>
     <button class="btn" id="autoBtn" aria-pressed="true">Auto: nächster</button>
-    <button class="btn" id="doneBtn" disabled>Erledigt</button>
+  </div>
+  <div class="stat" id="stat" role="group" aria-label="Status des Zielbaums">
+    <button data-s="offen" disabled><span class="sw offen"></span>Offen</button>
+    <button data-s="erfasst" disabled><span class="sw erfasst"></span>Erfasst</button>
+    <button data-s="gefaellt" disabled><span class="sw gefaellt"></span>Gefällt</button>
   </div>
 </section>
 
@@ -159,9 +202,18 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
     <button id="closeSheet">Schließen</button>
   </div>
   <ul class="list" id="list"></ul>
+  <div class="abg">
+    <h2>Abgleich mit Arbonet</h2>
+    <textarea id="abgIn" placeholder="Baum-IDs aus Arbonet hier einfügen (eine pro Zeile oder durch Komma/Leerzeichen getrennt)"></textarea>
+    <div class="row">
+      <button class="btn primary" id="abgBtn">Als erfasst markieren</button>
+      <button class="btn" id="expBtn">Status als CSV speichern</button>
+    </div>
+    <div class="res" id="abgRes" aria-live="polite"></div>
+  </div>
   <div class="sheet-f">
     <button class="btn" id="simBtn" aria-pressed="false">Simulation (Position per Tipp auf Karte)</button>
-    <button class="btn" id="resetDone">Erledigt-Markierungen zurücksetzen</button>
+    <button class="btn" id="resetDone">Status zurücksetzen</button>
   </div>
 </section>
 
@@ -177,6 +229,7 @@ const R=6371008.8, rad=Math.PI/180;
 const trees=TREES.map((t,i)=>({i,id:t[0],lat:t[1],lon:t[2],e:t[3],n:t[4]}));
 const lat0=trees.reduce((s,t)=>s+t.lat,0)/trees.length, kx=Math.cos(lat0*rad)*R*rad, ky=R*rad;
 const key=t=>t.id+'|'+t.i;
+const stColor=s=>css('--st-'+s);
 const nm=t=>t.id==='undefined'?'(ohne ID) #'+(t.i+1):t.id;
 function dist(a,b,c,d){const p1=a*rad,p2=c*rad,dp=(c-a)*rad,dl=(d-b)*rad;
   const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
@@ -191,20 +244,36 @@ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim
 
 /* ---------- state ---------- */
 let pos=null, heading=null, targetIdx=null, auto=true, sim=false, hist=[], lastZone=null, follow=true;
-let done=new Set();
-try{done=new Set(JSON.parse(localStorage.getItem('baum-done')||'[]'))}catch(e){}
+/* Status: offen (rot) | erfasst (grün, in Arbonet) | gefaellt (gelb). Standard aus der Liste: "Fällung…" = gefällt. */
+const SNAME={offen:'Offen',erfasst:'Erfasst',gefaellt:'Gefällt'};
+const defStatus=t=>/^f(ä|ae)llung/i.test(t.id)?'gefaellt':'offen';
+let over={};
+try{over=JSON.parse(localStorage.getItem('baum-status')||'{}')||{}}catch(e){}
+try{const old=JSON.parse(localStorage.getItem('baum-done')||'[]');if(old.length){old.forEach(k=>{if(!over[k])over[k]='erfasst'});localStorage.removeItem('baum-done');localStorage.setItem('baum-status',JSON.stringify(over))}}catch(e){}
+const status=t=>over[key(t)]||defStatus(t);
+const show={offen:true,erfasst:true,gefaellt:true};
+try{Object.assign(show,JSON.parse(localStorage.getItem('baum-show')||'{}'))}catch(e){}
 try{const s=localStorage.getItem('baum-target');if(s!==null&&trees[+s]){targetIdx=+s;auto=false}}catch(e){}
-const saveDone=()=>{try{localStorage.setItem('baum-done',JSON.stringify([...done]))}catch(e){}};
+const saveStatus=()=>{try{localStorage.setItem('baum-status',JSON.stringify(over))}catch(e){}};
+function setStatus(t,s){const k=key(t);if(s===defStatus(t))delete over[k];else over[k]=s;saveStatus()}
 const saveTarget=()=>{try{auto?localStorage.removeItem('baum-target'):localStorage.setItem('baum-target',targetIdx)}catch(e){}};
 function nearest(n,skipDone){
   if(!pos)return [];
   const out=[];
-  for(const t of trees){ if(skipDone&&done.has(key(t)))continue;
+  for(const t of trees){ if(skipDone&&status(t)!=='offen')continue;
     const dx=(t.lon-pos.lon)*kx, dy=(t.lat-pos.lat)*ky; out.push([dx*dx+dy*dy,t]); }
   out.sort((a,b)=>a[0]-b[0]); return out.slice(0,n).map(x=>x[1]);
 }
 
 /* ---------- map ---------- */
+let BASES=null, curBase=null;
+function setBase(name){
+  if(!map||!BASES)return;
+  if(curBase)BASES[curBase].forEach(l=>map.removeLayer(l));
+  BASES[name].forEach(l=>l.addTo(map));
+  curBase=name;try{localStorage.setItem('baum-layer',name)}catch(e){}
+  document.querySelectorAll('#layerSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===name));
+}
 let map=null, treeLayer=null, labelLayer=null, meM=null, accC=null, tgtM=null, lineL=null;
 const markers=[];
 function initMap(){
@@ -214,9 +283,25 @@ function initMap(){
   L.control.zoom({position:'topleft'}).addTo(map);
   L.control.scale({imperial:false,position:'topleft'}).addTo(map);
   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
   let tileErrs=0;tiles.on('tileerror',()=>{if(++tileErrs>4&&!navigator.onLine)$('mapErr').hidden=false});
   tiles.on('tileload',()=>{$('mapErr').hidden=true});
+  /* Luftbild: Esri World Imagery als Grundlage, darüber amtliches LGL-BW DOP20 (20 cm) */
+  const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:21,maxNativeZoom:19,attribution:'Luftbild © Esri, Maxar'});
+  const dopBW=L.tileLayer.wms('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C',
+    {layers:'IMAGES_DOP_20_RGB',format:'image/png',transparent:true,version:'1.3.0',maxZoom:21,tileSize:512,
+     attribution:'DOP20 © LGL BW, dl-de/by-2-0'});
+  /* Flurstücke: LGL-BW (INSPIRE) und Bayern (Parzellarkarte) */
+  const flstBW=L.tileLayer.wms('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_INSP_BW_Flst_ALKIS',
+    {layers:'CP.CadastralParcel',format:'image/png',transparent:true,version:'1.3.0',minZoom:16,maxZoom:21,tileSize:512,
+     className:'parcel-tint',attribution:'Flurstücke © LGL BW, dl-de/by-2-0'});
+  const flstBY=L.tileLayer.wms('https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte',
+    {layers:'by_alkis_parzellarkarte_umr_gelb',format:'image/png',transparent:true,version:'1.3.0',minZoom:16,maxZoom:21,tileSize:512,
+     attribution:'Parzellarkarte © Bayer. Vermessungsverwaltung, CC BY 4.0'});
+  BASES={osm:[tiles],luft:[esri,dopBW],hybrid:[esri,dopBW,flstBW,flstBY]};
+  let bl='osm';try{bl=localStorage.getItem('baum-layer')||'osm'}catch(e){}
+  if(!BASES[bl])bl='osm';
   treeLayer=L.layerGroup().addTo(map);
   labelLayer=L.layerGroup().addTo(map);
   trees.forEach(t=>{
@@ -225,17 +310,24 @@ function initMap(){
   });
   styleTrees();
   map.fitBounds(L.latLngBounds(trees.map(t=>[t.lat,t.lon])),{paddingTopLeft:[30,40],paddingBottomRight:[70,190]});
+  setBase(bl);
   map.on('dragstart',()=>setFollow(false));
   map.on('zoomend moveend',updateLabels);
   map.on('zoomend',()=>{const z=map.getZoom(),r=z>=19?9:z>=17?7:z>=15?5:3;markers.forEach(m=>m.setRadius(r))});
   map.on('click',e=>{ if(sim)setPos({lat:e.latlng.lat,lon:e.latlng.lng,acc:4,t:Date.now(),heading:null}) });
 }
 function styleTrees(){
-  if(!map)return; const tc=css('--tree'),dc=css('--done');
-  trees.forEach(t=>markers[t.i].setStyle({fillColor:done.has(key(t))?dc:tc}));
+  const cnt={offen:0,erfasst:0,gefaellt:0};
+  trees.forEach(t=>{const s=status(t);cnt[s]++;
+    if(!map)return; const m=markers[t.i];
+    m.setStyle({fillColor:stColor(s)});
+    const vis=show[s]; if(vis&&!treeLayer.hasLayer(m))treeLayer.addLayer(m); else if(!vis&&treeLayer.hasLayer(m))treeLayer.removeLayer(m);
+  });
+  document.querySelectorAll('#filters .fchip').forEach(b=>{b.querySelector('[data-c]').textContent=cnt[b.dataset.s];b.setAttribute('aria-pressed',show[b.dataset.s])});
+  updateLabels();
 }
 function updateLabels(){
-  if(!map)return; labelLayer.clearLayers();
+  if(!map||!map._loaded)return; labelLayer.clearLayers();
   if(map.getZoom()<18)return;
   const b=map.getBounds().pad(.1), boxes=[];
   const hit=(x0,y0,x1,y1)=>boxes.some(q=>x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1]);
@@ -243,7 +335,7 @@ function updateLabels(){
   if(t0){const c=map.latLngToContainerPoint([t0.lat,t0.lon]),w=nm(t0).length*8+14;boxes.push([c.x-w/2,c.y-40,c.x+w/2,c.y+14])}
   if(pos){const c=map.latLngToContainerPoint([pos.lat,pos.lon]);boxes.push([c.x-16,c.y-16,c.x+16,c.y+16])}
   let n=0;
-  for(const t of trees){ if(t===t0||!b.contains([t.lat,t.lon]))continue;
+  for(const t of trees){ if(t===t0||!show[status(t)]||!b.contains([t.lat,t.lon]))continue;
     const c=map.latLngToContainerPoint([t.lat,t.lon]),w=nm(t).length*6.3+8;
     const box=[c.x+7,c.y-8,c.x+7+w,c.y+8]; if(hit(...box))continue; boxes.push(box);
     L.tooltip({permanent:true,direction:'right',offset:[6,0],className:'tlabel',interactive:false}).setLatLng([t.lat,t.lon]).setContent(nm(t)).addTo(labelLayer);
@@ -258,9 +350,9 @@ let lastIconH=null;
 function updateMap(){
   if(!map)return; const t=trees[targetIdx];
   if(t){ const ll=[t.lat,t.lon];
-    if(!tgtM){tgtM=L.circleMarker(ll,{radius:12,weight:4,color:'#fff',fillColor:css('--target'),fillOpacity:1,interactive:false}).addTo(map);
+    if(!tgtM){tgtM=L.circleMarker(ll,{radius:13,weight:5,color:css('--ring'),fillOpacity:1,interactive:false}).addTo(map);
       tgtM.bindTooltip('',{permanent:true,direction:'top',offset:[0,-12],className:'tlabel tgt'})}
-    tgtM.setLatLng(ll).setTooltipContent(nm(t)); tgtM.bringToFront();
+    tgtM.setLatLng(ll).setTooltipContent(nm(t)+' · '+SNAME[status(t)]).setStyle({fillColor:stColor(status(t))}); tgtM.bringToFront();
   } else if(tgtM){map.removeLayer(tgtM);tgtM=null}
   if(!pos)return;
   const ll=[pos.lat,pos.lon], h=heading!=null?heading:pos.heading;
@@ -269,7 +361,7 @@ function updateMap(){
     map.setView(ll,Math.max(map.getZoom(),18))}
   else{meM.setLatLng(ll);accC.setLatLng(ll).setRadius(pos.acc)}
   const hr=h==null?null:Math.round(h/5)*5; if(hr!==lastIconH){meM.setIcon(meIcon(hr));lastIconH=hr}
-  if(t){const pts=[ll,[t.lat,t.lon]];if(!lineL)lineL=L.polyline(pts,{dashArray:'8 8',weight:3,color:css('--target'),interactive:false}).addTo(map);else lineL.setLatLngs(pts)}
+  if(t){const pts=[ll,[t.lat,t.lon]];if(!lineL)lineL=L.polyline(pts,{dashArray:'8 8',weight:4,color:css('--me'),interactive:false}).addTo(map);else lineL.setLatLngs(pts)}
   else if(lineL){map.removeLayer(lineL);lineL=null}
   if(follow)map.panTo(ll,{animate:true});
 }
@@ -339,9 +431,8 @@ function render(){
   const g=$('guide'), t=trees[targetIdx];
   $('modeLbl').textContent=auto?'Nächster offener Baum':'Gewähltes Ziel';
   $('autoBtn').setAttribute('aria-pressed',auto);
-  $('doneBtn').disabled=!t;
-  const isDone=!!(t&&done.has(key(t)));
-  $('doneChip').hidden=!isDone; $('doneBtn').textContent=isDone?'Nicht erledigt':'Erledigt';
+  const st=t?status(t):null;
+  document.querySelectorAll('#stat button').forEach(b=>{b.disabled=!t;b.setAttribute('aria-pressed',b.dataset.s===st)});
   const d0=$('dist'); d0.classList.remove('pulse');
   if(!t){$('tid').textContent='Tippe einen Baum auf der Karte an';g.classList.add('idle');d0.textContent=pos?'':'';
     $('trend').hidden=true;$('meta').textContent='';g.style.setProperty('--state','var(--far)');return}
@@ -369,11 +460,11 @@ function renderList(){
   const items=q?trees.filter(t=>nm(t).toLowerCase().includes(q)).slice(0,80):pos?nearest(40,false):trees.slice(0,40);
   if(!items.length){const li=document.createElement('li');li.className='empty';li.textContent='Kein Baum mit dieser ID gefunden.';ul.append(li);return}
   for(const t of items){
-    const li=document.createElement('li');if(done.has(key(t)))li.classList.add('done');if(t.i===targetIdx)li.classList.add('sel');
+    const li=document.createElement('li');if(t.i===targetIdx)li.classList.add('sel');
     const b=document.createElement('button');
-    const a=document.createElement('span');a.className='id';a.textContent=nm(t);
+    const a=document.createElement('span');a.className='id';const sw=document.createElement('span');sw.className='sw '+status(t);a.append(sw,nm(t));
     const d=document.createElement('span');d.className='d';
-    const s=document.createElement('span');s.className='s';s.textContent='UTM '+t.e+' / '+t.n+(done.has(key(t))?' · erledigt':'');
+    const s=document.createElement('span');s.className='s';s.textContent=SNAME[status(t)]+' · UTM '+t.e+' / '+t.n;
     if(pos){const m=dist(pos.lat,pos.lon,t.lat,t.lon);d.textContent=fmt(m)+' '+unit(m);s.textContent=dirName(bearing(pos.lat,pos.lon,t.lat,t.lon))+' · '+s.textContent}
     b.append(a,d,s);b.onclick=()=>{selectTarget(t.i);$('sheet').hidden=true;
       if(map){setFollow(false);$('fitBtn').click()}};
@@ -389,20 +480,41 @@ function selectTarget(i){targetIdx=i;auto=false;hist=[];lastZone=null;saveTarget
   if(pos){const t=trees[i];hist.push({t:Date.now(),d:dist(pos.lat,pos.lon,t.lat,t.lon)})}
   render();updateMap();updateLabels()}
 $('autoBtn').onclick=()=>{auto=!auto;saveTarget();if(auto&&pos)setPos(pos);else render()};
-$('doneBtn').onclick=()=>{const t=trees[targetIdx];if(!t)return;const k=key(t);
-  if(done.has(k))done.delete(k);else{done.add(k);if(navigator.vibrate)navigator.vibrate(60)}
-  saveDone();styleTrees();
-  if(auto&&pos&&done.has(k)){targetIdx=null;setPos(pos)}else render()};
+document.querySelectorAll('#stat button').forEach(b=>b.onclick=()=>{
+  const t=trees[targetIdx];if(!t)return;setStatus(t,b.dataset.s);if(navigator.vibrate)navigator.vibrate(40);
+  styleTrees();updateMap();render();if(!$('sheet').hidden)renderList()});
+document.querySelectorAll('#filters .fchip').forEach(b=>b.onclick=()=>{
+  show[b.dataset.s]=!show[b.dataset.s];try{localStorage.setItem('baum-show',JSON.stringify(show))}catch(e){}
+  styleTrees();if(auto&&pos)setPos(pos)});
+document.querySelectorAll('#layerSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.l));
+$('abgBtn').onclick=()=>{
+  const toks=$('abgIn').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!toks.length){$('abgRes').textContent='Füge zuerst Baum-IDs ein.';return}
+  const idx={};trees.forEach(t=>{(idx[t.id.toLowerCase()]=idx[t.id.toLowerCase()]||[]).push(t)});
+  let n=0;const miss=[];
+  for(const x of new Set(toks)){const hits=idx[x.toLowerCase()];if(!hits){miss.push(x);continue}
+    hits.forEach(t=>{if(status(t)!=='erfasst'){setStatus(t,'erfasst');n++}})}
+  styleTrees();render();updateMap();renderList();if(auto&&pos)setPos(pos);
+  $('abgRes').textContent=n+' Bäume als erfasst markiert.'+(miss.length?' Nicht in der Liste gefunden ('+miss.length+'): '+miss.slice(0,30).join(', ')+(miss.length>30?' …':''):'');
+};
+$('expBtn').onclick=()=>{
+  const rows=['Ident;Rechtswert;Hochwert;Status'].concat(trees.map(t=>[t.id,t.e,t.n,SNAME[status(t)]].join(';')));
+  const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Baumliste_Status_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  $('abgRes').textContent='CSV mit '+trees.length+' Bäumen erstellt.';
+};
 $('resetDone').onclick=function(){
-  if(this.dataset.c){done.clear();saveDone();styleTrees();render();renderList();this.textContent='Zurückgesetzt';delete this.dataset.c;
-    setTimeout(()=>this.textContent='Erledigt-Markierungen zurücksetzen',1500)}
-  else{this.dataset.c=1;this.textContent='Wirklich alle '+done.size+' zurücksetzen?';setTimeout(()=>{delete this.dataset.c;this.textContent='Erledigt-Markierungen zurücksetzen'},4000)}};
+  const lbl='Status zurücksetzen';
+  if(this.dataset.c){over={};saveStatus();styleTrees();render();updateMap();renderList();this.textContent='Zurückgesetzt';delete this.dataset.c;
+    setTimeout(()=>this.textContent=lbl,1500)}
+  else{this.dataset.c=1;this.textContent='Wirklich alle '+Object.keys(over).length+' Änderungen löschen?';setTimeout(()=>{delete this.dataset.c;this.textContent=lbl},4000)}};
 $('startBtn').onclick=startGPS;
 $('simBtn').onclick=()=>{sim=!sim;$('simBtn').setAttribute('aria-pressed',sim);$('simBadge').hidden=!sim;
   if(sim){$('sheet').hidden=true;if(!pos){const t=trees[targetIdx]||trees[100];setPos({lat:t.lat-0.0006,lon:t.lon-0.0004,acc:4,t:Date.now(),heading:null})}
     $('gpsTxt').textContent='manuell'}};
 
-initMap(); render();
+initMap(); styleTrees(); render();
 if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(s=>{if(s.state==='granted')startGPS()}).catch(()=>{});
 })();
 </script>
