@@ -126,6 +126,8 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
 .stat button:disabled{opacity:.45}
 /* parcel lines: black WMS lines tinted yellow so they read on the aerial photo */
 .parcel-tint{filter:invert(1) sepia(1) saturate(8) hue-rotate(5deg) brightness(1.1)}
+.parcel-blend{mix-blend-mode:multiply;opacity:.9}
+#flstState{cursor:pointer}
 /* arbonet panel */
 .abg{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .abg h2{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -159,6 +161,7 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
     <button class="fchip" data-s="erfasst" aria-pressed="true"><span class="sw erfasst"></span>Erfasst <span data-c></span></button>
     <button class="fchip" data-s="gefaellt" aria-pressed="true"><span class="sw gefaellt"></span>Gefällt <span data-c></span></button>
   </div>
+  <button class="fchip" id="flstState" hidden title="Antippen: Flurstücke neu laden"><span class="sw" style="background:#f2c200;border-radius:2px"></span><span>Flurstücke</span></button>
 </div>
 
 <div class="fab" id="fab" style="top:calc(80px + env(safe-area-inset-top,0px))">
@@ -266,12 +269,64 @@ function nearest(n,skipDone){
 }
 
 /* ---------- map ---------- */
-let BASES=null, curBase=null;
+let BASES=null, curBase=null, parcelGroup=null;
+/* ---------- Flurstücke: Quelle automatisch finden ----------
+   Die genauen Ebenen-Namen der LGL-Dienste werden zuerst aus GetCapabilities gelesen (wenn der Browser darf),
+   sonst werden bekannte Varianten nacheinander probiert, bis eine Kacheln liefert. */
+const LGL='https://owsproxy.lgl-bw.de/owsproxy/ows/';
+const PSVC=[
+  {svc:'WMS_INSP_BW_Flst_ALKIS',guess:['CP.CadastralParcel','alkis:CP.CadastralParcel'],pick:/CadastralParcel/i,look:'tint',label:'LGL INSPIRE'},
+  {svc:'WMS_LGL-BW_ALKIS_Basis_transparent',guess:['nora:ALKIS_Basis_transparent','ALKIS_Basis_transparent'],pick:/./,look:'tint',label:'LGL ALKIS transparent'},
+  {svc:'WMS_LGL-BW_ALKIS_Basis_Vertrieb',guess:['nora:ALKIS_Basis_Vertrieb','ALKIS_Basis_Vertrieb'],pick:/./,look:'blend',label:'LGL ALKIS'}
+];
+let pCands=null, pIdx=0, pLayer=null, pState='idle', pDiscovered=false;
+function flstMsg(t){const e=$('flstState');e.querySelector('span:last-child').textContent=t}
+async function discoverParcels(){
+  const out=[];
+  for(const v of PSVC){
+    let names=[];
+    try{
+      const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),6000);
+      const r=await fetch(LGL+v.svc+'?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0',{signal:ctl.signal});clearTimeout(to);
+      if(r.ok){const x=new DOMParser().parseFromString(await r.text(),'text/xml');
+        names=[...x.getElementsByTagName('Layer')].map(l=>{const n=[...l.children].find(c=>c.localName==='Name');return n&&n.textContent.trim()}).filter(Boolean).filter(n=>v.pick.test(n));}
+    }catch(e){}
+    const list=[...new Set(names.concat(v.guess))];
+    for(const n of list)for(const crs of ['3857','4326'])for(const ver of ['1.3.0','1.1.1'])
+      out.push({url:LGL+v.svc,layers:n,crs,ver,look:v.look,label:v.label+(names.includes(n)?'':' (geraten)')});
+  }
+  return out;
+}
+async function probeParcels(){
+  if(!map||!parcelGroup)return;
+  if(pState==='ok'||pState==='failed'){if(pState==='failed')flstMsg('Flurstücke nicht verfügbar');return}
+  if(map.getZoom()<16){flstMsg('Flurstücke: ab Zoom 16 – näher heranzoomen');return}
+  if(pState==='probing')return;
+  pState='probing';flstMsg('Flurstücke: suche Quelle …');
+  if(!pCands){pCands=await discoverParcels();
+    try{const saved=JSON.parse(localStorage.getItem('baum-flst')||'null');
+      if(saved){const k=pCands.findIndex(c=>c.url===saved.url&&c.layers===saved.layers&&c.crs===saved.crs&&c.ver===saved.ver);if(k>0){pCands.unshift(pCands.splice(k,1)[0])}}}catch(e){}}
+  tryCand();
+}
+function tryCand(){
+  if(pLayer){parcelGroup.removeLayer(pLayer);pLayer=null}
+  if(pIdx>=pCands.length){pState='failed';flstMsg('Flurstücke nicht verfügbar');return}
+  const c=pCands[pIdx];let ok=0,err=0;
+  const o={layers:c.layers,format:'image/png',transparent:true,version:c.ver,minZoom:16,maxZoom:21,tileSize:512,
+    className:c.look==='blend'?'parcel-blend':'parcel-tint',attribution:'Flurstücke © LGL BW, dl-de/by-2-0'};
+  if(c.crs==='4326')o.crs=L.CRS.EPSG4326;
+  pLayer=L.tileLayer.wms(c.url,o);
+  pLayer.on('tileload',()=>{ok++;if(pState!=='ok'){pState='ok';flstMsg('Flurstücke: '+c.label);
+    try{localStorage.setItem('baum-flst',JSON.stringify({url:c.url,layers:c.layers,crs:c.crs,ver:c.ver}))}catch(e){}}});
+  pLayer.on('tileerror',()=>{err++;if(pState==='probing'&&ok===0&&err>=3){pIdx++;tryCand()}});
+  parcelGroup.addLayer(pLayer);
+}
 function setBase(name){
   if(!map||!BASES)return;
   if(curBase)BASES[curBase].forEach(l=>map.removeLayer(l));
   BASES[name].forEach(l=>l.addTo(map));
   curBase=name;try{localStorage.setItem('baum-layer',name)}catch(e){}
+  $('flstState').hidden=name!=='hybrid'; if(name==='hybrid')probeParcels();
   document.querySelectorAll('#layerSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===name));
 }
 let map=null, treeLayer=null, labelLayer=null, meM=null, accC=null, tgtM=null, lineL=null;
@@ -292,11 +347,13 @@ function initMap(){
   const dopBW=L.tileLayer.wms('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C',
     {layers:'IMAGES_DOP_20_RGB',format:'image/png',transparent:true,version:'1.3.0',maxZoom:21,tileSize:512,
      attribution:'DOP20 © LGL BW, dl-de/by-2-0'});
-  /* Flurstücke: LGL-BW (INSPIRE) */
-  const flstBW=L.tileLayer.wms('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_INSP_BW_Flst_ALKIS',
-    {layers:'CP.CadastralParcel',format:'image/png',transparent:true,version:'1.3.0',minZoom:16,maxZoom:21,tileSize:512,
-     className:'parcel-tint',attribution:'Flurstücke © LGL BW, dl-de/by-2-0'});
-  BASES={osm:[tiles],luft:[esri,dopBW],hybrid:[esri,dopBW,flstBW]};
+  /* Straßen + Ortsnamen für Hybrid */
+  const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:18});
+  const places=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:18});
+  /* Flurstücke LGL-BW: Gruppe, deren Inhalt die Sondierung unten festlegt */
+  parcelGroup=L.layerGroup();
+  map.on('zoomend',()=>{if(curBase==='hybrid')probeParcels()});
+  BASES={osm:[tiles],luft:[esri,dopBW],hybrid:[esri,dopBW,parcelGroup,roads,places]};
   let bl='osm';try{bl=localStorage.getItem('baum-layer')||'osm'}catch(e){}
   if(!BASES[bl])bl='osm';
   treeLayer=L.layerGroup().addTo(map);
@@ -484,6 +541,7 @@ document.querySelectorAll('#filters .fchip').forEach(b=>b.onclick=()=>{
   show[b.dataset.s]=!show[b.dataset.s];try{localStorage.setItem('baum-show',JSON.stringify(show))}catch(e){}
   styleTrees();if(auto&&pos)setPos(pos)});
 document.querySelectorAll('#layerSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.l));
+$('flstState').onclick=()=>{if(pState==='probing')return;if(pLayer){parcelGroup.removeLayer(pLayer);pLayer=null}pState='idle';pIdx=0;pCands=null;try{localStorage.removeItem('baum-flst')}catch(e){}probeParcels()};
 $('abgBtn').onclick=()=>{
   const toks=$('abgIn').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
   if(!toks.length){$('abgRes').textContent='Füge zuerst Baum-IDs ein.';return}
