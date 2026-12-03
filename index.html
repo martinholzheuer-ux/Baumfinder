@@ -43,9 +43,21 @@ header.bar .in{display:flex;align-items:center;gap:8px;min-height:46px}
 header.bar h1{font-size:16px;margin:0;font-weight:700;flex:1;min-width:0}
 .gps{font:12px/1 var(--mono);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:#c0392b;flex:none}
-.dot.ok{background:#3ccf6e}.dot.weak{background:#f0a020}
+.dot.ok{background:#3ccf6e}.dot.weak{background:#f0a020}.dot.off{background:transparent;border:1.5px solid currentColor;opacity:.7}
 .hbtn{background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--bar-fg);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
 .hbtn[aria-pressed="true"]{background:var(--bar-fg);color:var(--bar)}
+.gpsbtn{display:flex;align-items:center;gap:6px;font:600 12px/1 var(--mono);white-space:nowrap;padding:7px 9px}
+.gpsbtn .lbl2{font-family:var(--sans);font-weight:700}
+/* lasso */
+.lasso-ov{position:absolute;inset:0;z-index:650;touch-action:none;cursor:crosshair}
+.lasso-ov svg{width:100%;height:100%;display:block}
+.hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top,0px));z-index:960;background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--shadow);white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
+.mass{position:absolute;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:970;max-width:560px;margin:0 auto;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);border-top:6px solid var(--me);padding:12px;display:flex;flex-direction:column;gap:8px}
+.mass h2{margin:0;font-size:17px}
+.mass p{margin:0;font-size:13px;color:var(--muted)}
+.mass .stat{margin-top:0}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(200px + env(safe-area-inset-bottom,0px));z-index:980;background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);font-size:14px;font-weight:600;max-width:calc(100% - 24px)}
+.toast button{background:var(--bg);color:var(--fg);border:0;border-radius:8px;padding:8px 12px;font-weight:700}
 
 #map{flex:1;min-height:0;background:#dfe6dc}
 .leaflet-container{font:inherit}
@@ -143,7 +155,7 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
 <header class="bar"><div class="in">
   <h1>Baumfinder</h1>
   <span id="simBadge" class="sim" hidden>SIMULATION</span>
-  <span class="gps"><span id="gpsDot" class="dot"></span><span id="gpsTxt">kein GPS</span></span>
+  <button class="hbtn gpsbtn" id="gpsBtn" aria-pressed="false" title="GPS ein- oder ausschalten"><span id="gpsDot" class="dot"></span><span class="lbl2" id="gpsLbl">GPS aus</span><span id="gpsTxt"></span></button>
   <button class="hbtn" id="listBtn">Liste</button>
 </div></header>
 
@@ -170,6 +182,8 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
   <button id="fitBtn" aria-label="Mich und Ziel zeigen" title="Mich + Ziel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="allBtn" aria-label="Alle Bäume zeigen" title="Alle Bäume">Alle</button>
+  <button id="lassoBtn" aria-pressed="false" aria-label="Bäume per Fläche auswählen" title="Fläche ziehen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 6l9-3 7 7-4 9-11-2z" stroke-dasharray="3 2.5"/><circle cx="5" cy="6" r="1.6" fill="currentColor"/><circle cx="14" cy="3" r="1.6" fill="currentColor"/><circle cx="21" cy="10" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/><circle cx="6" cy="17" r="1.6" fill="currentColor"/></svg></button>
 </div>
 
 <div id="secureWarn" class="warn" hidden>GPS funktioniert nur, wenn die Seite über <b>https://</b> geöffnet wird. Lade die Datei auf einen HTTPS-Webspace (z.&nbsp;B. GitHub Pages oder Netlify).</div>
@@ -198,6 +212,22 @@ ul.list li.sel button{background:color-mix(in srgb,var(--accent) 14%,transparent
     <button data-s="gefaellt" disabled><span class="sw gefaellt"></span>Gefällt</button>
   </div>
 </section>
+
+<div class="hint" id="lassoHint" hidden>Mit dem Finger eine Fläche um die Bäume ziehen</div>
+<section class="mass" id="mass" hidden aria-live="polite">
+  <h2 id="massTitle"></h2>
+  <p id="massInfo"></p>
+  <div class="stat" id="massStat">
+    <button data-s="offen"><span class="sw offen"></span>Offen</button>
+    <button data-s="erfasst"><span class="sw erfasst"></span>Erfasst</button>
+    <button data-s="gefaellt"><span class="sw gefaellt"></span>Gefällt</button>
+  </div>
+  <div class="actions" style="margin-top:0">
+    <button class="btn" id="massRedo">Neu ziehen</button>
+    <button class="btn" id="massCancel">Abbrechen</button>
+  </div>
+</section>
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="undoBtn">Rückgängig</button></div>
 
 <section class="sheet" id="sheet" hidden>
   <div class="sheet-h">
@@ -369,7 +399,7 @@ function initMap(){
   map.on('dragstart',()=>setFollow(false));
   map.on('zoomend moveend',updateLabels);
   map.on('zoomend',()=>{const z=map.getZoom(),r=z>=19?9:z>=17?7:z>=15?5:3;markers.forEach(m=>m.setRadius(r))});
-  map.on('click',e=>{ if(sim)setPos({lat:e.latlng.lat,lon:e.latlng.lng,acc:4,t:Date.now(),heading:null}) });
+  map.on('click',e=>{ if(sim&&!lassoOn)setPos({lat:e.latlng.lat,lon:e.latlng.lng,acc:4,t:Date.now(),heading:null}) });
 }
 function styleTrees(){
   const cnt={offen:0,erfasst:0,gefaellt:0};
@@ -444,11 +474,37 @@ function startGPS(){
   },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   $('startBtn').hidden=true;
   startCompass();
-  if(navigator.wakeLock){const wl=()=>navigator.wakeLock.request('screen').catch(()=>{});wl();
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wl()})}
+  requestWake();
+  gpsUi(); try{localStorage.setItem('baum-gps','on')}catch(e){}
+  if(sim){sim=false;$('simBtn').setAttribute('aria-pressed',false);$('simBadge').hidden=true}
 }
-function showErr(m){$('gpsErr').textContent=m;$('gpsErr').hidden=false;$('gpsDot').className='dot';$('gpsTxt').textContent='kein GPS'}
+let wakeLock=null;
+function requestWake(){if(navigator.wakeLock&&watchId!==null&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(l=>wakeLock=l).catch(()=>{})}
+document.addEventListener('visibilitychange',requestWake);
+function stopGPS(){
+  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  watchId=null; stopCompass();
+  if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}
+  sim=false;$('simBtn').setAttribute('aria-pressed',false);$('simBadge').hidden=true;
+  pos=null;heading=null;hist=[];lastZone=null;
+  if(map){[meM,accC,lineL].forEach(l=>l&&map.removeLayer(l))} meM=accC=lineL=null; lastIconH=null;
+  $('gpsErr').hidden=true;$('startBtn').hidden=false;
+  try{localStorage.setItem('baum-gps','off')}catch(e){}
+  gpsUi(); render();
+}
+function gpsUi(){
+  const on=watchId!==null||sim;
+  $('gpsBtn').setAttribute('aria-pressed',on);
+  $('gpsLbl').textContent=sim?'Sim':on?'GPS':'GPS aus';
+  if(!on){$('gpsDot').className='dot off';$('gpsTxt').textContent=''}
+  else if(!pos){$('gpsDot').className='dot';$('gpsTxt').textContent='…'}
+}
+$('gpsBtn').onclick=()=>{(watchId!==null||sim)?stopGPS():startGPS()};
+function showErr(m){$('gpsErr').textContent=m;$('gpsErr').hidden=false;$('gpsDot').className='dot';$('gpsTxt').textContent='Fehler'}
+let oriHandler=null,oriEvent=null;
+function stopCompass(){if(oriHandler)window.removeEventListener(oriEvent,oriHandler);oriHandler=null}
 function startCompass(){
+  if(oriHandler)return;
   const onOri=ev=>{
     let h=null;
     if(typeof ev.webkitCompassHeading==='number')h=ev.webkitCompassHeading;
@@ -457,8 +513,8 @@ function startCompass(){
     const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
     heading=(h+so+360)%360; render(); updateMap();
   };
-  const go=()=>{ if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOri);
-                 else window.addEventListener('deviceorientation',onOri) };
+  const go=()=>{ oriEvent=('ondeviceorientationabsolute' in window)?'deviceorientationabsolute':'deviceorientation';
+                 oriHandler=onOri; window.addEventListener(oriEvent,onOri) };
   if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
     DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted')go()}).catch(()=>{});
   } else if(window.DeviceOrientationEvent) go();
@@ -466,7 +522,7 @@ function startCompass(){
 function setPos(p){
   pos=p;
   $('gpsDot').className='dot '+(p.acc<=8?'ok':p.acc<=25?'weak':'');
-  $('gpsTxt').textContent=sim?'manuell':'±'+Math.round(p.acc)+' m';
+  gpsUi(); $('gpsTxt').textContent=sim?'':'±'+Math.round(p.acc)+' m';
   if(auto){const n=nearest(1,true)[0];const ni=n?n.i:null;if(ni!==targetIdx){targetIdx=ni;hist=[];lastZone=null;updateLabels()}}
   const t=trees[targetIdx];
   if(t){hist.push({t:Date.now(),d:dist(pos.lat,pos.lon,t.lat,t.lon)});const cut=Date.now()-20000;hist=hist.filter(h=>h.t>=cut)}
@@ -492,7 +548,7 @@ function render(){
   if(!t){$('tid').textContent='Tippe einen Baum auf der Karte an';g.classList.add('idle');d0.textContent=pos?'':'';
     $('trend').hidden=true;$('meta').textContent='';g.style.setProperty('--state','var(--far)');return}
   $('tid').textContent=nm(t);
-  if(!pos){g.classList.add('idle');d0.textContent=watchId!==null?'warte auf GPS…':'';if(watchId!==null)d0.classList.add('pulse');
+  if(!pos){g.classList.add('idle');d0.textContent=watchId!==null?'warte auf GPS…':'GPS aus';if(watchId!==null)d0.classList.add('pulse');
     $('trend').hidden=true;$('meta').textContent='UTM 32N '+t.e+' / '+t.n;return}
   g.classList.remove('idle');
   const d=dist(pos.lat,pos.lon,t.lat,t.lon), b=bearing(pos.lat,pos.lon,t.lat,t.lon);
@@ -567,11 +623,79 @@ $('resetDone').onclick=function(){
   else{this.dataset.c=1;this.textContent='Wirklich alle '+Object.keys(over).length+' Änderungen löschen?';setTimeout(()=>{delete this.dataset.c;this.textContent=lbl},4000)}};
 $('startBtn').onclick=startGPS;
 $('simBtn').onclick=()=>{sim=!sim;$('simBtn').setAttribute('aria-pressed',sim);$('simBadge').hidden=!sim;
-  if(sim){$('sheet').hidden=true;if(!pos){const t=trees[targetIdx]||trees[100];setPos({lat:t.lat-0.0006,lon:t.lon-0.0004,acc:4,t:Date.now(),heading:null})}
-    $('gpsTxt').textContent='manuell'}};
+  if(sim){$('sheet').hidden=true;if(!pos){const t=trees[targetIdx]||trees[100];setPos({lat:t.lat-0.0006,lon:t.lon-0.0004,acc:4,t:Date.now(),heading:null})}}
+  else if(watchId===null)stopGPS();
+  gpsUi()};
+
+/* ---------- Mehrfachauswahl per Fläche ---------- */
+let lassoOn=false, lassoOv=null, lassoPts=[], selPoly=null, selIdx=[], undoStack=null, toastT=null;
+function setLasso(on){
+  lassoOn=on; $('lassoBtn').setAttribute('aria-pressed',on);
+  if(!map)return;
+  if(on){
+    setFollow(false);
+    if(!lassoOv){
+      lassoOv=document.createElement('div');lassoOv.className='lasso-ov';
+      lassoOv.innerHTML='<svg><path fill="rgba(26,98,214,.15)" stroke="#1a62d6" stroke-width="3" stroke-dasharray="7 5" stroke-linejoin="round"/></svg>';
+      L.DomEvent.disableClickPropagation(lassoOv);L.DomEvent.disableScrollPropagation(lassoOv);
+      lassoOv.addEventListener('pointerdown',lassoDown);lassoOv.addEventListener('pointermove',lassoMove);
+      lassoOv.addEventListener('pointerup',lassoUp);lassoOv.addEventListener('pointercancel',lassoUp);
+    }
+    lassoOv.querySelector('path').setAttribute('d','');
+    map.getContainer().appendChild(lassoOv);
+    $('lassoHint').hidden=false; $('guide').hidden=true; $('mass').hidden=true; clearSel();
+  } else {
+    if(lassoOv&&lassoOv.parentNode)lassoOv.remove();
+    $('lassoHint').hidden=true; $('mass').hidden=true; $('guide').hidden=false; clearSel();
+  }
+}
+function clearSel(){if(selPoly){map.removeLayer(selPoly);selPoly=null}selIdx.forEach(i=>markers[i]&&markers[i].setStyle({color:'#fff',weight:1.5}));selIdx=[]}
+function ptOf(ev){const r=lassoOv.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top]}
+function drawLasso(close){lassoOv.querySelector('path').setAttribute('d',lassoPts.length?'M'+lassoPts.map(p=>p.join(',')).join('L')+(close?'Z':''):'')}
+function lassoDown(ev){ev.preventDefault();lassoOv.setPointerCapture(ev.pointerId);lassoPts=[ptOf(ev)];clearSel();$('mass').hidden=true;drawLasso()}
+function lassoMove(ev){if(!lassoPts.length||!lassoOv.hasPointerCapture(ev.pointerId))return;const p=ptOf(ev),q=lassoPts[lassoPts.length-1];
+  if(Math.hypot(p[0]-q[0],p[1]-q[1])>=4){lassoPts.push(p);drawLasso()}}
+function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function lassoUp(ev){
+  if(!lassoPts.length)return;
+  const P=lassoPts;lassoPts=[];
+  if(P.length<3){drawLasso();return}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
+  clearSel();
+  for(const t of trees){ if(!show[status(t)])continue;
+    const c=map.latLngToContainerPoint([t.lat,t.lon]); if(c.x<x0||c.x>x1||c.y<y0||c.y>y1)continue;
+    if(inPoly(c.x,c.y,P))selIdx.push(t.i) }
+  lassoOv.querySelector('path').setAttribute('d','');
+  selPoly=L.polygon(P.map(p=>map.containerPointToLatLng(p)),{color:css('--me'),weight:3,dashArray:'7 5',fillOpacity:.12,interactive:false}).addTo(map);
+  selIdx.forEach(i=>{markers[i].setStyle({color:css('--me'),weight:4});markers[i].bringToFront()});
+  const cnt={offen:0,erfasst:0,gefaellt:0};selIdx.forEach(i=>cnt[status(trees[i])]++);
+  $('massTitle').textContent=selIdx.length===1?'1 Baum ausgewählt':selIdx.length+' Bäume ausgewählt';
+  const hidden=Object.keys(show).filter(k=>!show[k]).map(k=>SNAME[k]);
+  $('massInfo').textContent=selIdx.length?('Jetzt: '+Object.keys(cnt).filter(k=>cnt[k]).map(k=>cnt[k]+' '+SNAME[k].toLowerCase()).join(', ')+'. Neuen Status für alle wählen:'+(hidden.length?' (Ausgeblendete Gruppen – '+hidden.join(', ')+' – bleiben unverändert.)':''))
+    :'In der Fläche liegt kein sichtbarer Baum. Zieh die Fläche neu.';
+  document.querySelectorAll('#massStat button').forEach(b=>b.disabled=!selIdx.length);
+  $('lassoHint').hidden=true;$('mass').hidden=false;
+}
+document.querySelectorAll('#massStat button').forEach(b=>b.onclick=()=>{
+  if(!selIdx.length)return; const s2=b.dataset.s;
+  undoStack=selIdx.map(i=>[i,over[key(trees[i])]]);
+  selIdx.forEach(i=>setStatus(trees[i],s2));
+  const n=selIdx.length; setLasso(false);
+  styleTrees();render();updateMap();if(!$('sheet').hidden)renderList();if(auto&&pos)setPos(pos);
+  if(navigator.vibrate)navigator.vibrate(60);
+  showToast(n+(n===1?' Baum':' Bäume')+' auf „'+SNAME[s2]+'“ gesetzt');
+});
+function showToast(t){$('toastTxt').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;undoStack=null},8000)}
+$('undoBtn').onclick=()=>{if(!undoStack)return;
+  undoStack.forEach(([i,v])=>{const k=key(trees[i]);if(v===undefined)delete over[k];else over[k]=v});saveStatus();undoStack=null;
+  $('toast').hidden=true;styleTrees();render();updateMap();if(!$('sheet').hidden)renderList()};
+$('lassoBtn').onclick=()=>setLasso(!lassoOn);
+$('massCancel').onclick=()=>setLasso(false);
+$('massRedo').onclick=()=>{clearSel();$('mass').hidden=true;$('lassoHint').hidden=false};
 
 initMap(); styleTrees(); render();
-if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(s=>{if(s.state==='granted')startGPS()}).catch(()=>{});
+gpsUi();
+try{if(localStorage.getItem('baum-gps')==='on')startGPS()}catch(e){}
 })();
 </script>
 </body>
